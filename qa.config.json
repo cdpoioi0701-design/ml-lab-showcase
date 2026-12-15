@@ -1,0 +1,76 @@
+{
+  "target": ".",
+  "outDir": "./docs/screenshots",
+  "viewport": {
+    "width": 1440,
+    "height": 960
+  },
+  "dpr": 1.5,
+  "requireWebGPU": false,
+  "requireNonBlank": true,
+  "readyExpr": "Boolean(window.__APP_QA__ && window.__APP_QA__.ready)",
+  "warmupFrames": 18,
+  "telemetryExpr": "window.__APP_QA__ && window.__APP_QA__.getState ? window.__APP_QA__.getState() : null",
+  "shots": [
+    {
+      "file": "01_arena_bike.png",
+      "label": "Tab 1 - Multi-Algorithm Arena & Ablations (Bike 731 Days)",
+      "eval": "window.__APP_QA__.setPreset('01_arena_bike')",
+      "waitFrames": 12
+    },
+    {
+      "file": "02_boundary_svm.png",
+      "label": "Tab 2 - 2D Decision Boundary Studio (SVM RBF + Top-3 SV Explain)",
+      "eval": "window.__APP_QA__.setPreset('02_boundary_svm')",
+      "waitFrames": 14
+    },
+    {
+      "file": "03_boundary_cart_tree.png",
+      "label": "Tab 2 - 2D CART Partitions + R2D3 Interactive SVG Tree",
+      "eval": "window.__APP_QA__.setPreset('03_boundary_cart_tree')",
+      "waitFrames": 12
+    },
+    {
+      "file": "04_regression_poly2.png",
+      "label": "Tab 3 - Poly2 Ridge Inverted-U Curve & Dispatch Simulator",
+      "eval": "window.__APP_QA__.setPreset('04_regression_poly2')",
+      "waitFrames": 12
+    },
+    {
+      "file": "05_kmeans_voronoi.png",
+      "label": "Tab 4 - K-Means++ Voronoi Mobility Personas & Elbow/Silhouette",
+      "eval": "window.__APP_QA__.setPreset('05_kmeans_voronoi')",
+      "waitFrames": 12
+    },
+    {
+      "file": "06_dbscan_hurricanes.png",
+      "label": "Tab 4 - DBSCAN Hurricane Sandy/Irene/Lee Anomaly Detector",
+      "eval": "window.__APP_QA__.setPreset('06_dbscan_hurricanes')",
+      "waitFrames": 12
+    },
+    {
+      "file": "07_course_text_nb.png",
+      "label": "Tab 5 - Chinese Review Multinomial NB vs BoW Tree & Python Source",
+      "eval": "window.__APP_QA__.setPreset('07_course_text_nb')",
+      "waitFrames": 12
+    }
+  ],
+  "assertions": [
+    {
+      "name": "app_qa_ready",
+      "expr": "Boolean(window.__APP_QA__ && window.__APP_QA__.ready)"
+    },
+    {
+      "name": "no_horizontal_overflow",
+      "expr": "document.documentElement.scrollWidth <= window.innerWidth"
+    },
+    {
+      "name": "datasets_loaded",
+      "expr": "Boolean(window.ML_SHOWCASE_DATA && window.ML_SHOWCASE_DATA.bike_sharing_daily)"
+    },
+    {
+      "name": "core_modules_rendered",
+      "expr": "document.querySelectorAll('.tab-btn').length === 5 && document.querySelectorAll('.tab-panel').length === 5"
+    }
+  ]
+}

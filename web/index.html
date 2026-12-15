@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>城市共享单车智慧调度 · 经典机器学习交互实验室 (CH5)</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%230F766E'/%3E%3Cstop offset='1' stop-color='%232563EB'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Ccircle cx='21' cy='40' r='7' fill='none' stroke='%23fff' stroke-width='4'/%3E%3Ccircle cx='44' cy='24' r='7' fill='none' stroke='%23FDE68A' stroke-width='4'/%3E%3Cpath d='M16 50 C26 26, 38 38, 50 14' fill='none' stroke='%23fff' stroke-width='3.5' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="lab-header">
+    <div class="lab-header-inner">
+      <div class="brand-block">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <circle cx="7" cy="16" r="3" stroke="#FFFFFF" stroke-width="2"/>
+            <circle cx="17" cy="8" r="3" stroke="#FDE68A" stroke-width="2"/>
+            <path d="M5 19C9 10 15 14 19 5" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">CH5 经典机器学习交互实验室</h1>
+          <p class="brand-sub">城市共享单车智慧调度 (UCI 731 天) · 红酒品质 (1,599 条) · 课程基准对照</p>
+        </div>
+      </div>
+
+      <nav class="tab-nav" role="tablist" aria-label="实验室工作台">
+        <button class="tab-btn is-active" data-tab="arena" role="tab" aria-selected="true">
+          <span class="tab-num">01</span>多算法竞技场
+        </button>
+        <button class="tab-btn" data-tab="boundary" role="tab" aria-selected="false">
+          <span class="tab-num">02</span>2D 决策边界
+        </button>
+        <button class="tab-btn" data-tab="regression" role="tab" aria-selected="false">
+          <span class="tab-num">03</span>骑行回归工坊
+        </button>
+        <button class="tab-btn" data-tab="unsupervised" role="tab" aria-selected="false">
+          <span class="tab-num">04</span>聚类与飓风捕手
+        </button>
+        <button class="tab-btn" data-tab="course" role="tab" aria-selected="false">
+          <span class="tab-num">05</span>影评贝叶斯与源码
+        </button>
+      </nav>
+
+      <div class="header-badges">
+        <span id="benchmark-source-badge" class="status-pill">
+          <span class="status-dot"></span>
+          <span>加载中…</span>
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="lab-main">
+    <!-- ==================== TAB 1: ARENA & ABLATIONS ==================== -->
+    <section id="tab-arena" class="tab-panel" data-panel="arena">
+      <div class="toolbar-card">
+        <div class="toolbar-group">
+          <span class="toolbar-label">基准数据集</span>
+          <div class="segmented" id="arena-dataset-switch">
+            <button class="seg-btn is-active" data-dataset="bike_sharing_daily">共享单车 731 天 (主场景)</button>
+            <button class="seg-btn" data-dataset="wine_quality_red">红酒理化品质 1,599 条</button>
+            <button class="seg-btn" data-dataset="ch5_rings">课程同心环 40 条</button>
+          </div>
+        </div>
+        <div class="toolbar-group">
+          <span class="tag tag-teal">70/15/15 分层划分 · 严格训练集防泄漏标准化</span>
+          <span class="tag tag-slate" id="arena-rule-tag">目标: high_demand (cnt ≥ 4500)</span>
+        </div>
+      </div>
+
+      <div class="kpi-strip">
+        <div class="kpi-box">
+          <span class="kpi-label">最优测试集准确率</span>
+          <span class="kpi-value is-teal" id="kpi-best-acc">--</span>
+          <span class="kpi-note" id="kpi-best-model">--</span>
+        </div>
+        <div class="kpi-box">
+          <span class="kpi-label">最高 ROC-AUC</span>
+          <span class="kpi-value is-cobalt" id="kpi-best-auc">--</span>
+          <span class="kpi-note" id="kpi-auc-model">--</span>
+        </div>
+        <div class="kpi-box">
+          <span class="kpi-label">KNN 特征缩放消融增益</span>
+          <span class="kpi-value is-amber" id="kpi-knn-gain">--</span>
+          <span class="kpi-note" id="kpi-knn-note">--</span>
+        </div>
+        <div class="kpi-box">
+          <span class="kpi-label">样本划分 (Train / Val / Test)</span>
+          <span class="kpi-value" id="kpi-split-counts">--</span>
+          <span class="kpi-note" id="kpi-feature-count">--</span>
+        </div>
+      </div>
+
+      <div class="arena-main-grid">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">六大经典分类器同台竞技榜</h2>
+              <p class="card-sub">点击任意模型行，右侧同步聚焦其 ROC 曲线与测试集混淆矩阵</p>
+            </div>
+            <span class="tag tag-slate">100% 经典统计 ML</span>
+          </div>
+          <table class="arena-table" id="arena-leaderboard">
+            <thead>
+              <tr>
+                <th>算法模型</th>
+                <th>方法家族</th>
+                <th class="num">Test Acc</th>
+                <th class="num">Test F1</th>
+                <th class="num">ROC-AUC</th>
+                <th class="num">Val Acc</th>
+                <th class="num">耗时</th>
+              </tr>
+            </thead>
+            <tbody id="arena-table-body"></tbody>
+          </table>
+        </div>
+
+        <div class="arena-right-stack">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">ROC 曲线叠加对比</h2>
+                <p class="card-sub">粗线为当前选中分类器</p>
+              </div>
+              <span class="tag tag-teal tabular" id="roc-selected-auc">AUC --</span>
+            </div>
+            <canvas id="canvas-arena-roc" style="width:100%;height:242px;display:block;"></canvas>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">测试集混淆矩阵</h2>
+                <p class="card-sub" id="cm-model-name">--</p>
+              </div>
+            </div>
+            <div class="cm-wrap" id="arena-cm-container"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="ablations-grid">
+        <div class="card ablation-card">
+          <div class="card-head">
+            <h3 class="card-title">消融 ① KNN 特征缩放</h3>
+            <span class="tag tag-amber tabular" id="abl-knn-badge">--</span>
+          </div>
+          <canvas id="canvas-abl-knn" class="ablation-canvas"></canvas>
+          <div class="ablation-insight" id="abl-knn-insight">--</div>
+        </div>
+
+        <div class="card ablation-card">
+          <div class="card-head">
+            <h3 class="card-title">消融 ② SVM (C, γ) 验证热图</h3>
+            <span class="tag tag-teal tabular" id="abl-svm-badge">--</span>
+          </div>
+          <canvas id="canvas-abl-svm" class="ablation-canvas"></canvas>
+          <div class="ablation-insight" id="abl-svm-insight">--</div>
+        </div>
+
+        <div class="card ablation-card">
+          <div class="card-head">
+            <h3 class="card-title">消融 ③ CART 树深过拟合</h3>
+            <span class="tag tag-cobalt tabular" id="abl-depth-badge">--</span>
+          </div>
+          <canvas id="canvas-abl-depth" class="ablation-canvas"></canvas>
+          <div class="ablation-insight" id="abl-depth-insight">--</div>
+        </div>
+
+        <div class="card ablation-card">
+          <div class="card-head">
+            <h3 class="card-title">消融 ④ 随机森林双特征重要度</h3>
+            <span class="tag tag-teal">MDI vs 置换</span>
+          </div>
+          <canvas id="canvas-abl-rf" class="ablation-canvas"></canvas>
+          <div class="ablation-insight" id="abl-rf-insight">--</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: 2D DECISION BOUNDARY STUDIO ==================== -->
+    <section id="tab-boundary" class="tab-panel" data-panel="boundary" hidden>
+      <div class="toolbar-card">
+        <div class="toolbar-group">
+          <span class="toolbar-label">2D 平面</span>
+          <select id="b-plane-select" class="lab-select" aria-label="选择二维特征平面">
+            <option value="bike:mnth_temp">共享单车 · 月份 × 气温 (°C)</option>
+            <option value="bike:temp_hum">共享单车 · 气温 (°C) × 湿度 (%)</option>
+            <option value="wine:alcohol_va">红酒品质 · 酒精度 × 挥发酸</option>
+            <option value="wine:alcohol_sulphates">红酒品质 · 酒精度 × 硫酸盐</option>
+            <option value="rings:x1_x2">课程同心环 · x₁ × x₂ (极限非线性)</option>
+          </select>
+
+          <div class="segmented" id="b-algo-switch">
+            <button class="seg-btn is-active" data-algo="svm_rbf">SVM (RBF)</button>
+            <button class="seg-btn" data-algo="svm_linear">SVM (Linear)</button>
+            <button class="seg-btn" data-algo="random_forest">随机森林</button>
+            <button class="seg-btn" data-algo="cart_tree">CART 决策树</button>
+            <button class="seg-btn" data-algo="knn">KNN 近邻</button>
+            <button class="seg-btn" data-algo="gaussian_nb">高斯朴素贝叶斯</button>
+          </div>
+        </div>
+
+        <div class="toolbar-group">
+          <!-- Conditional per-algorithm controls (strictly toggled via [hidden]) -->
+          <div id="ctrl-svm-c" class="ctrl-inline">
+            <span>惩罚 C</span>
+            <input type="range" id="b-svm-c" min="0.2" max="10" step="0.2" value="3.0">
+            <span class="ctrl-val" id="b-svm-c-val">3.0</span>
+          </div>
+          <div id="ctrl-svm-gamma" class="ctrl-inline">
+            <span>核宽 γ</span>
+            <input type="range" id="b-svm-gamma" min="0.1" max="4.0" step="0.1" value="0.8">
+            <span class="ctrl-val" id="b-svm-gamma-val">0.8</span>
+          </div>
+
+          <div id="ctrl-cart-depth" class="ctrl-inline" hidden>
+            <span>最大深度</span>
+            <input type="range" id="b-cart-depth" min="1" max="5" step="1" value="3">
+            <span class="ctrl-val" id="b-cart-depth-val">3</span>
+          </div>
+
+          <div id="ctrl-rf-trees" class="ctrl-inline" hidden>
+            <span>树数量</span>
+            <input type="range" id="b-rf-trees" min="5" max="35" step="2" value="19">
+            <span class="ctrl-val" id="b-rf-trees-val">19</span>
+          </div>
+          <div id="ctrl-rf-depth" class="ctrl-inline" hidden>
+            <span>树深</span>
+            <input type="range" id="b-rf-depth" min="2" max="6" step="1" value="4">
+            <span class="ctrl-val" id="b-rf-depth-val">4</span>
+          </div>
+
+          <div id="ctrl-knn-k" class="ctrl-inline" hidden>
+            <span>近邻 K</span>
+            <input type="range" id="b-knn-k" min="1" max="19" step="2" value="7">
+            <span class="ctrl-val" id="b-knn-k-val">7</span>
+          </div>
+          <label id="ctrl-knn-scale" class="toggle-chip" hidden>
+            <input type="checkbox" id="b-knn-standardize" checked>
+            <span>Z-Score 标准化</span>
+          </label>
+
+          <select id="b-split-filter" class="lab-select" aria-label="点集显示筛选">
+            <option value="all">显示 Train + Test</option>
+            <option value="test">仅显示 Test</option>
+            <option value="train">仅显示 Train</option>
+          </select>
+          <button id="b-reset-query" class="lab-btn">重置查询点 x*</button>
+        </div>
+      </div>
+
+      <div class="workspace-split">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title" id="b-canvas-title">2D 决策边界与概率等高面</h2>
+              <p class="card-sub">点击画布任意位置或拖拽黑色查询点 x*，右侧实时透视模型局部决策依据</p>
+            </div>
+            <div class="toolbar-group">
+              <span class="tag tag-teal tabular" id="b-test-acc-badge">Test Acc --</span>
+              <span class="tag tag-slate tabular" id="b-train-acc-badge">Train Acc --</span>
+            </div>
+          </div>
+
+          <div class="canvas-stage">
+            <canvas id="canvas-boundary-2d" class="boundary-canvas"></canvas>
+          </div>
+
+          <div class="canvas-footer-strip">
+            <div class="legend-inline">
+              <span><i class="legend-dot" style="background:#0D9488"></i><span id="b-leg-pos">高峰日 (y=1)</span></span>
+              <span><i class="legend-dot" style="background:#2563EB"></i><span id="b-leg-neg">常态日 (y=0)</span></span>
+              <span><i class="legend-diamond" style="background:#0F172A"></i>菱形 = 测试集样本</span>
+              <span id="b-leg-extra"><i class="legend-dot" style="background:transparent;border:2px solid #D97706"></i>琥珀圈 = 支持向量</span>
+            </div>
+            <span class="tabular" id="b-query-coords">x* = (--, --)</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title" id="b-inspector-title">单样本可解释透视面板</h2>
+              <p class="card-sub" id="b-inspector-sub">基于当前查询点 x* 实时计算</p>
+            </div>
+            <span class="tag tag-amber" id="b-algo-tag">SVM (RBF)</span>
+          </div>
+
+          <div class="inspector-stack">
+            <div class="pred-banner" id="b-pred-banner">
+              <div>
+                <div style="font-size:11px;font-weight:700;color:#475569;">查询点 x* 实时预测结果</div>
+                <div class="pred-label-big" id="b-pred-label">--</div>
+              </div>
+              <div style="text-align:right;min-width:110px;">
+                <div class="pred-prob-big" id="b-pred-prob">--</div>
+                <div class="prob-meter"><div class="prob-meter-fill" id="b-prob-fill" style="width:50%;"></div></div>
+              </div>
+            </div>
+
+            <!-- Dynamic Algorithm-Specific Explainability Container -->
+            <div id="b-explain-body"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: REGRESSION & SANDY ROBUSTNESS ==================== -->
+    <section id="tab-regression" class="tab-panel" data-panel="regression" hidden>
+      <div class="toolbar-card">
+        <div class="toolbar-group">
+          <span class="toolbar-label">回归演进阶段</span>
+          <div class="segmented" id="reg-stage-switch">
+            <button class="seg-btn" data-stage="linear_1d_gd">阶段 1: 1D 温度梯度下降</button>
+            <button class="seg-btn" data-stage="linear_9d">阶段 2: 9D 多特征线性</button>
+            <button class="seg-btn is-active" data-stage="poly2_ridge">阶段 3: 二次温度岭回归 (倒 U 曲线)</button>
+          </div>
+
+          <div class="segmented" id="reg-dataset-switch">
+            <button class="seg-btn is-active" data-ds="bike">共享单车 731 天</button>
+            <button class="seg-btn" data-ds="houses">课程房价 30 条</button>
+          </div>
+        </div>
+
+        <div class="toolbar-group">
+          <label class="toggle-chip">
+            <input type="checkbox" id="reg-exclude-anomaly">
+            <span id="reg-exclude-label">剔除桑迪飓风日 (2012-10-29)</span>
+          </label>
+
+          <div id="ctrl-reg-gd" class="toolbar-group" hidden>
+            <button id="reg-gd-step" class="lab-btn">单步 +1</button>
+            <button id="reg-gd-play" class="lab-btn is-primary">播放收敛</button>
+            <button id="reg-gd-reset" class="lab-btn">重置</button>
+            <div class="ctrl-inline">
+              <span>步长 η</span>
+              <input type="range" id="reg-gd-lr" min="0.02" max="0.40" step="0.02" value="0.14">
+              <span class="ctrl-val" id="reg-gd-lr-val">0.14</span>
+            </div>
+          </div>
+
+          <div id="ctrl-reg-lambda" class="ctrl-inline">
+            <span>岭惩罚 λ</span>
+            <input type="range" id="reg-ridge-lambda" min="0.1" max="20" step="0.5" value="1.0">
+            <span class="ctrl-val" id="reg-ridge-lambda-val">1.0</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="workspace-split">
+        <div>
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title" id="reg-chart-title">二次温度多项式岭回归：捕捉高温过热回落的倒 U 物理规律</h2>
+                <p class="card-sub" id="reg-chart-sub">2012 年晴天基准曲线对比 1D 线性基线；红色标注为桑迪飓风极端日</p>
+              </div>
+              <div class="toolbar-group">
+                <span class="tag tag-teal tabular" id="reg-r2-badge">Test R² --</span>
+                <span class="tag tag-cobalt tabular" id="reg-rmse-badge">RMSE --</span>
+              </div>
+            </div>
+            <canvas id="canvas-reg-main" class="reg-main-canvas"></canvas>
+          </div>
+
+          <div class="reg-sub-grid">
+            <div class="card">
+              <div class="card-head">
+                <h3 class="card-title">三阶段建模精度跃升</h3>
+                <span class="tag tag-slate">防泄漏测试集</span>
+              </div>
+              <div id="reg-stages-list"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <h3 class="card-title" id="reg-right-sub-title">桑迪飓风鲁棒性消融 & 损失曲线</h3>
+                <span class="tag tag-amber tabular" id="reg-gd-step-badge">Step 0</span>
+              </div>
+              <div id="reg-loss-wrap" hidden>
+                <canvas id="canvas-reg-loss" class="loss-canvas"></canvas>
+              </div>
+              <div id="reg-robust-wrap"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">明日智慧调度模拟预测器</h2>
+              <p class="card-sub">调节物理气象与日历参数，由二次温度岭回归实时预测全城骑行需求</p>
+            </div>
+            <span class="tag tag-teal">Poly2 Ridge</span>
+          </div>
+
+          <div class="inspector-stack">
+            <div class="sim-output-card">
+              <div style="display:flex;justify-content:space-between;align-items:baseline;">
+                <span style="font-size:11.5px;font-weight:700;color:#0F766E;">预测全城日骑行总量 (Poly2 Ridge)</span>
+                <span class="tag tag-teal" id="sim-dispatch-badge">常态运维</span>
+              </div>
+              <div style="display:flex;align-items:baseline;gap:10px;">
+                <span class="sim-big-num" id="sim-pred-cnt">--</span>
+                <span style="font-size:12px;color:#475569;">车次 / 日</span>
+                <span style="margin-left:auto;font-size:11.5px;color:#64748B;" class="tabular" id="sim-linear-compare">9D 线性: --</span>
+              </div>
+              <div class="prob-meter" style="background:#DBEAFE;height:8px;">
+                <div class="prob-meter-fill" id="sim-cap-bar" style="width:65%;"></div>
+              </div>
+              <div style="font-size:12px;color:#334155;" id="sim-advice-text">--</div>
+            </div>
+
+            <div class="preset-chips" id="sim-preset-chips">
+              <button class="chip-btn is-active" data-sim="spring_commute">春末晴好通勤 (23°C)</button>
+              <button class="chip-btn" data-sim="summer_heat">盛夏酷暑过热 (35°C)</button>
+              <button class="chip-btn" data-sim="winter_rain">寒冬阴雨低谷 (6°C)</button>
+              <button class="chip-btn" data-sim="sandy_like">复现桑迪风暴气象</button>
+            </div>
+
+            <div class="sim-grid">
+              <div class="sim-field">
+                <div class="sim-field-head"><span>日均气温</span><span class="tabular" id="sim-temp-val">23.0 °C</span></div>
+                <input type="range" id="sim-temp" min="2" max="36" step="0.5" value="23">
+              </div>
+              <div class="sim-field">
+                <div class="sim-field-head"><span>相对湿度</span><span class="tabular" id="sim-hum-val">55 %</span></div>
+                <input type="range" id="sim-hum" min="20" max="96" step="1" value="55">
+              </div>
+              <div class="sim-field">
+                <div class="sim-field-head"><span>平均风速</span><span class="tabular" id="sim-wind-val">12 km/h</span></div>
+                <input type="range" id="sim-wind" min="3" max="35" step="1" value="12">
+              </div>
+              <div class="sim-field">
+                <div class="sim-field-head"><span>月份周期</span><span class="tabular" id="sim-month-val">6 月</span></div>
+                <input type="range" id="sim-month" min="1" max="12" step="1" value="6">
+              </div>
+              <div class="sim-field">
+                <div class="sim-field-head"><span>天气状况</span></div>
+                <select id="sim-weather" class="lab-select" style="width:100%;">
+                  <option value="1" selected>1 · 晴朗少云</option>
+                  <option value="2">2 · 多云薄雾</option>
+                  <option value="3">3 · 降雨/雨雪</option>
+                </select>
+              </div>
+              <div class="sim-field">
+                <div class="sim-field-head"><span>运营年份与日历</span></div>
+                <div style="display:flex;gap:6px;align-items:center;margin-top:2px;">
+                  <select id="sim-yr" class="lab-select" style="flex:1;">
+                    <option value="1" selected>2012 (成长年)</option>
+                    <option value="0">2011 (初期)</option>
+                  </select>
+                  <label class="toggle-chip" style="padding:3px 7px;font-size:11px;">
+                    <input type="checkbox" id="sim-workingday" checked>
+                    <span>工作日</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: UNSUPERVISED CLUSTERING & ANOMALIES ==================== -->
+    <section id="tab-unsupervised" class="tab-panel" data-panel="unsupervised" hidden>
+      <div class="toolbar-card">
+        <div class="toolbar-group">
+          <span class="toolbar-label">无监督任务</span>
+          <div class="segmented" id="unsup-mode-switch">
+            <button class="seg-btn is-active" data-mode="kmeans">K-Means++ 出行人群画像</button>
+            <button class="seg-btn" data-mode="dbscan">DBSCAN 极端气象异常捕手</button>
+          </div>
+
+          <select id="unsup-dataset-select" class="lab-select" aria-label="无监督数据集">
+            <option value="bike">共享单车真实 731 天</option>
+            <option value="rings">课程同心环 (rings · 40 点)</option>
+            <option value="stores">课程门店坐标 (stores · 40 点)</option>
+          </select>
+        </div>
+
+        <div class="toolbar-group">
+          <!-- K-Means Controls -->
+          <div id="ctrl-unsup-kmeans" class="toolbar-group">
+            <div class="ctrl-inline">
+              <span>簇数 K</span>
+              <input type="range" id="km-k" min="2" max="6" step="1" value="3">
+              <span class="ctrl-val" id="km-k-val">3</span>
+            </div>
+            <button id="km-init" class="lab-btn">重新初始化</button>
+            <button id="km-step" class="lab-btn is-amber">单步迭代 (Assign/Update)</button>
+            <button id="km-converge" class="lab-btn is-primary">一键收敛</button>
+            <label class="toggle-chip">
+              <input type="checkbox" id="km-voronoi" checked>
+              <span>Voronoi 领地</span>
+            </label>
+          </div>
+
+          <!-- DBSCAN Controls -->
+          <div id="ctrl-unsup-dbscan" class="toolbar-group" hidden>
+            <div class="ctrl-inline">
+              <span>邻域 ε</span>
+              <input type="range" id="db-eps" min="0.14" max="0.80" step="0.02" value="0.34">
+              <span class="ctrl-val" id="db-eps-val">0.34</span>
+            </div>
+            <div class="ctrl-inline">
+              <span>MinPts</span>
+              <input type="range" id="db-minpts" min="2" max="14" step="1" value="6">
+              <span class="ctrl-val" id="db-minpts-val">6</span>
+            </div>
+            <button id="db-optimal-btn" class="lab-btn is-primary">恢复最佳灾害参数 (0.34 / 6)</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="workspace-split">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title" id="unsup-canvas-title">K-Means++ 领地分区与质心位移轨迹</h2>
+              <p class="card-sub" id="unsup-canvas-sub">无任何工作日标签，算法在 (休闲骑行量, 注册通勤量) 平面自动分离出行画像</p>
+            </div>
+            <div class="toolbar-group">
+              <span class="tag tag-teal tabular" id="unsup-stat-1">Iter --</span>
+              <span class="tag tag-cobalt tabular" id="unsup-stat-2">Silhouette --</span>
+            </div>
+          </div>
+
+          <canvas id="canvas-unsup-main" class="unsup-canvas"></canvas>
+
+          <div class="canvas-footer-strip">
+            <div class="legend-inline" id="unsup-legend"></div>
+            <span class="tabular" id="unsup-hint-right">点击单步观察分配与中心漂移</span>
+          </div>
+        </div>
+
+        <div class="inspector-stack">
+          <!-- K-Means Right Column -->
+          <div id="unsup-kmeans-panel" class="inspector-stack">
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h2 class="card-title">无监督发现的城市出行人群画像</h2>
+                  <p class="card-sub">验证各簇真实工作日占比与气象特征</p>
+                </div>
+                <span class="tag tag-amber tabular" id="km-phase-badge">已收敛</span>
+              </div>
+              <div id="km-personas-list" class="explain-list"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <h3 class="card-title">肘部法则 (Elbow) & 轮廓系数 (Silhouette)</h3>
+                <span class="tag tag-slate">K = 2..6</span>
+              </div>
+              <canvas id="canvas-km-elbow" class="elbow-canvas"></canvas>
+            </div>
+          </div>
+
+          <!-- DBSCAN Right Column -->
+          <div id="unsup-dbscan-panel" class="inspector-stack" hidden>
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h2 class="card-title">ε 邻域交互透视 & 密度统计</h2>
+                  <p class="card-sub">点击画布中任意日期点即可画出其 ε 邻域圆</p>
+                </div>
+                <span class="tag tag-crimson tabular" id="db-noise-badge">异常点 --</span>
+              </div>
+              <div id="db-selected-inspect" class="explain-list"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h2 class="card-title" id="db-events-title">历史气象灾害自动捕获清单</h2>
+                  <p class="card-sub" id="db-events-sub">点击任意灾害徽章定位至画布并展开 ε 邻域</p>
+                </div>
+                <span class="tag tag-teal tabular" id="db-hit-rate">命中率 --</span>
+              </div>
+              <div id="db-events-list" class="explain-list"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: COURSE BRIDGE, TEXT NB & CODE ==================== -->
+    <section id="tab-course" class="tab-panel" data-panel="course" hidden>
+      <div class="toolbar-card">
+        <div class="toolbar-group">
+          <span class="toolbar-label">课程桥接实验</span>
+          <span class="tag tag-teal">ch5-ml 中文影评 24 条 (18 Train / 6 Test)</span>
+          <span class="tag tag-cobalt tabular" id="course-nb-acc">多项式朴素贝叶斯 Test: 83.3%</span>
+          <span class="tag tag-amber tabular" id="course-tree-acc">词袋 CART 树 Test: 83.3%</span>
+        </div>
+        <div class="toolbar-group">
+          <div class="ctrl-inline">
+            <span>拉普拉斯平滑 α</span>
+            <input type="range" id="course-nb-alpha" min="0.1" max="3.0" step="0.1" value="1.0">
+            <span class="ctrl-val" id="course-nb-alpha-val">1.0</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="course-split">
+        <!-- Left: Chinese Review Dual Classifier -->
+        <div class="inspector-stack">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">中文影评实时情感分类对照（多项式朴素贝叶斯 vs 词袋决策树）</h2>
+                <p class="card-sub">输入以空格分词的中文影评，实时对比概率累加贡献与二叉树规则路径</p>
+              </div>
+            </div>
+
+            <div class="review-input-row" style="margin-bottom:8px;">
+              <input type="text" id="course-review-input" class="review-input" value="节奏 紧凑 表演 自然 配乐 动听" aria-label="输入空格分词中文影评">
+              <button id="course-review-eval" class="lab-btn is-primary">实时预测</button>
+            </div>
+
+            <div class="preset-chips" id="course-review-presets" style="margin-bottom:11px;">
+              <button class="chip-btn is-active" data-review="节奏 紧凑 表演 自然 配乐 动听">正面测试: 节奏 紧凑 表演 自然 配乐 动听</button>
+              <button class="chip-btn" data-review="配乐 动听 情节 拖沓">冲突影评: 配乐 动听 情节 拖沓</button>
+              <button class="chip-btn" data-review="故事 老套 结尾 混乱 表演 生硬">负面测试: 故事 老套 结尾 混乱 表演 生硬</button>
+              <button class="chip-btn" data-review="镜头 漂亮 角色 鲜明 值得 推荐">推荐影评: 镜头 漂亮 角色 鲜明 值得 推荐</button>
+            </div>
+
+            <div class="pred-banner" id="course-nb-banner" style="margin-bottom:10px;">
+              <div>
+                <div style="font-size:11px;font-weight:700;color:#475569;">多项式朴素贝叶斯判定 (MNB)</div>
+                <div class="pred-label-big" id="course-nb-pred">--</div>
+              </div>
+              <div style="text-align:right;min-width:130px;">
+                <div class="pred-prob-big" id="course-nb-prob">--</div>
+                <div style="font-size:11px;color:#475569;" class="tabular" id="course-nb-odds">log-odds: --</div>
+              </div>
+            </div>
+
+            <div style="font-size:11.5px;font-weight:700;color:#475569;margin-bottom:5px;">词项对数似然比贡献分解  log P(w|好评) − log P(w|差评)</div>
+            <div id="course-word-contribs"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h3 class="card-title">词袋 CART 决策树路径对照</h3>
+                <p class="card-sub">高亮当前影评经过的词汇存在性判定路径</p>
+              </div>
+              <span class="tag tag-amber" id="course-tree-pred-badge">树判定: --</span>
+            </div>
+            <div class="tree-viz-box" id="course-tree-svg-host"></div>
+          </div>
+        </div>
+
+        <!-- Right: Python Pure-Stdlib Core Source Code Inspector -->
+        <div class="inspector-stack">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">Python 3.9+ 纯标准库核心算法源码</h2>
+                <p class="card-sub">零第三方依赖实现，与 <code>python-lab/</code> 及浏览器实时引擎同构对齐</p>
+              </div>
+              <button id="code-copy-btn" class="lab-btn is-primary">复制当前代码</button>
+            </div>
+
+            <div class="code-tabs" id="code-snippet-tabs"></div>
+            <div class="code-formula" id="code-formula-box">--</div>
+            <div style="font-size:12px;color:#475569;margin-bottom:8px;" id="code-note-box">--</div>
+            <pre class="code-viewer" id="code-viewer-pre"></pre>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h3 class="card-title">课程原站 ch5-ml → 本实验室全面升级对照</h3>
+              <span class="tag tag-teal">100% 经典传统 ML</span>
+            </div>
+            <table class="bridge-table">
+              <thead>
+                <tr>
+                  <th>维度</th>
+                  <th>课程原站 ch5-ml</th>
+                  <th>本实验室升级成果</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>数据集</strong></td>
+                  <td>24~40 条合成课堂样本</td>
+                  <td>UCI 共享单车 731 天 + 红酒 1,599 条 + 原站 5 子集对照</td>
+                </tr>
+                <tr>
+                  <td><strong>监督分类</strong></td>
+                  <td>单算法孤立演示</td>
+                  <td>6 分类器同台竞技 + 随机森林集成 + 4 大定量消融实验</td>
+                </tr>
+                <tr>
+                  <td><strong>监督回归</strong></td>
+                  <td>1D 合成房价线性回归</td>
+                  <td>1D GD → 9D 线性 → 二次温度岭回归 (R² 0.35→0.83) + 调度模拟器</td>
+                </tr>
+                <tr>
+                  <td><strong>无监督发现</strong></td>
+                  <td>合成门店/同心环</td>
+                  <td>K-Means++ 通勤/郊游画像 + DBSCAN 4/4 精准命中历史飓风灾害</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="../data/datasets_bundle.js"></script>
+  <script src="../results/benchmark_bundle.js"></script>
+  <script src="./snippets.js"></script>
+  <script src="./js/ml_engine.js"></script>
+  <script src="./js/charts.js"></script>
+  <script src="./js/tree_viz.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>

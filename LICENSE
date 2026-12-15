@@ -1,0 +1,52 @@
+MIT License
+
+Copyright (c) 2026 Djpoo (cdpoioi0701-design)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+================================================================================
+Third-Party Dataset Attribution & Licenses
+================================================================================
+
+The MIT License above applies to all original source code, interactive web UI,
+tests, and documentation in this repository. Bundled reference datasets in
+`data/` remain subject to their respective upstream licenses:
+
+1. UCI Bike Sharing Dataset (Dataset ID 275)
+   - Files: `data/raw/uci_bike_day.csv`, `data/raw/uci_bike_readme.txt`, and
+     derived artifacts `data/bike_sharing_daily.{csv,json}`
+   - Source: https://archive.ics.uci.edu/dataset/275/bike+sharing+dataset
+   - License: Creative Commons Attribution 4.0 International (CC BY 4.0)
+   - Citation: Fanaee-T, H., & Gama, J. (2013). Event labeling combining
+     ensemble detectors and background knowledge. Progress in Artificial
+     Intelligence, 2(2-3), 113-127.
+
+2. UCI Wine Quality Red Dataset (Dataset ID 186)
+   - Files: `data/raw/uci_wine_red.csv`, `data/raw/uci_wine_names.txt`, and
+     derived artifacts `data/wine_quality_red.{csv,json}`
+   - Source: https://archive.ics.uci.edu/dataset/186/wine+quality
+   - License: Creative Commons Attribution 4.0 International (CC BY 4.0)
+   - Citation: Cortez, P., Cerdeira, A., Almeida, F., Matos, T., & Reis, J.
+     (2009). Modeling wine preferences by data mining from physicochemical
+     properties. Decision Support Systems, 47(4), 547-553.
+
+3. CH5 Course Teaching Reference Subsets (`ch5-ml`)
+   - Files: `data/raw/ch5_course_data.json`, `data/ch5_teaching.json`
+   - Source: https://relumeow.top/AIIntroduceCourse/ch5-ml/
+   - License: Apache License 2.0 (Apache-2.0)

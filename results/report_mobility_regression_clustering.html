@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>CH5 经典机器学习实验报告（二）：骑行量回归、无监督聚类、飓风异常捕手与中文影评</title>
+<style>
+:root {
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --ink: #16202a;
+  --muted: #526171;
+  --border: #d9e1e8;
+  --primary: #0f6d7a;
+  --secondary: #2563eb;
+  --accent: #d97706;
+  --danger: #be123c;
+  --ok: #0f766e;
+  --soft: #eef4f7;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 28px 20px 56px;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  line-height: 1.55;
+}
+.container { max-width: 1180px; margin: 0 auto; }
+header.hero {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 4px solid var(--primary);
+  border-radius: 12px;
+  padding: 24px 28px;
+  margin-bottom: 22px;
+  box-shadow: 0 2px 10px rgba(22, 32, 42, 0.04);
+}
+.eyebrow {
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--primary);
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+h1 { margin: 0 0 8px; font-size: 26px; letter-spacing: -0.01em; }
+h2 { margin: 0 0 14px; font-size: 18px; color: var(--ink); border-left: 3px solid var(--primary); padding-left: 10px; }
+h3 { margin: 0 0 10px; font-size: 15px; color: var(--ink); }
+p.sub { margin: 0; color: var(--muted); font-size: 14px; }
+.meta-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--soft);
+  border: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-bottom: 20px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 20px; }
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px 22px;
+  margin-bottom: 20px;
+  box-shadow: 0 1px 6px rgba(22, 32, 42, 0.03);
+}
+.grid-2 .card, .grid-3 .card { margin-bottom: 0; }
+.kpi {
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: #fafcfd;
+  border: 1px solid var(--border);
+}
+.kpi .label { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+.kpi .val { font-size: 24px; font-weight: 700; color: var(--primary); font-variant-numeric: tabular-nums; }
+.kpi .note { font-size: 12px; color: var(--muted); margin-top: 4px; }
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+th, td {
+  text-align: left;
+  padding: 9px 10px;
+  border-bottom: 1px solid var(--border);
+}
+th { background: #f2f6f9; color: var(--ink); font-weight: 600; }
+tr:hover td { background: #f9fbfc; }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+.badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.badge-core { background: #e0f2fe; color: #075985; }
+.badge-ref { background: #f1f5f9; color: #334155; }
+.badge-warn { background: #ffe4e6; color: #9f1239; }
+.badge-ok { background: #ccfbf1; color: #115e59; }
+.svg-wrap { width: 100%; overflow-x: auto; }
+.svg-wrap svg { display: block; width: 100%; height: auto; }
+.callout {
+  background: #f0f9ff;
+  border-left: 4px solid var(--secondary);
+  padding: 12px 14px;
+  border-radius: 0 8px 8px 0;
+  font-size: 13px;
+  color: var(--ink);
+  margin-top: 12px;
+}
+footer {
+  text-align: center;
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 28px;
+}
+@media (max-width: 860px) {
+  .grid-2, .grid-3 { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <header class="hero">
+    <div class="eyebrow">CH5 Classical Machine Learning Showcase · Offline Report 02</div>
+    <h1>城市骑行量回归建模、无监督出行画像与飓风异常检测报告</h1>
+    <p class="sub">展示回归特征工程三阶段跃升（R² 0.35 → 0.83）、K-Means++ 通勤/郊游画像发现、DBSCAN 无监督 4/4 精准命中历史气象灾害与中文影评朴素贝叶斯对照</p>
+    <div class="meta-bar">
+      <span class="pill">Python 3.13.5</span>
+      <span class="pill">Seed = 42</span>
+      <span class="pill">生成时间 (UTC)：2026-12-15T10:19:34Z</span>
+      <span class="pill">无泄漏特征与全量离线复现</span>
+    </div>
+  </header>
+
+  <div class="grid-3">
+    <div class="kpi">
+      <div class="label">二次温度岭回归测试集 R²</div>
+      <div class="val">0.8312</div>
+      <div class="note">RMSE = 801.5 次/日 · &lambda; = 10.0</div>
+    </div>
+    <div class="kpi">
+      <div class="label">DBSCAN 2D 历史气象灾害命中率</div>
+      <div class="val">4/4</div>
+      <div class="note">精准捕获桑迪飓风 (cnt=22)、艾琳飓风与热带风暴 Lee</div>
+    </div>
+    <div class="kpi">
+      <div class="label">课程同心环 DBSCAN 聚类纯度</div>
+      <div class="val">100.0%</div>
+      <div class="note">对比 K-Means (K=2) 纯度 52.5%</div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <section class="card">
+      <h2>1. 共享单车日骑行量回归三阶段演进</h2>
+      <table>
+        <thead><tr><th>回归阶段</th><th class="num">Test R²</th><th class="num">Test RMSE</th><th class="num">Test MAE</th></tr></thead>
+        <tbody><tr><td><strong>单特征线性回归 (气温→骑行量)</strong></td><td class='num'><strong>0.3535</strong></td><td class='num'>1568.4</td><td class='num'>1325.2</td></tr>
+<tr><td><strong>9 维多特征线性回归</strong></td><td class='num'><strong>0.7351</strong></td><td class='num'>1004.0</td><td class='num'>738.7</td></tr>
+<tr><td><strong>二次温度多项式岭回归 (Ridge)</strong></td><td class='num'><strong>0.8312</strong></td><td class='num'>801.5</td><td class='num'>602.3</td></tr></tbody>
+      </table>
+      <div class="callout">
+        <strong>桑迪飓风异常日消融（剔除 2012-10-29）</strong>：<br/>
+        二次温度岭回归测试集 R² 由 <strong>0.8312</strong> 变化为 <strong>0.8291</strong>，温度斜率由 74.2 变为 71.9 次/°C，体现 L2 岭正则化对单点极端离群值的抗扰动稳定性。
+      </div>
+    </section>
+    <section class="card">
+      <h2>2. 单特征梯度下降收敛轨迹（标准化 MSE 损失曲线）</h2>
+      <div class="svg-wrap"><svg viewBox="0 0 520 240" xmlns="http://www.w3.org/2000/svg">
+<rect x="0" y="0" width="520" height="240" fill="#ffffff" rx="8"/>
+<line x1="50" y1="204.0" x2="500" y2="204.0" stroke="#e5ebf0"/>
+<text x="42" y="207.0" text-anchor="end" font-size="10" fill="#526171">0.09</text>
+<line x1="50" y1="158.0" x2="500" y2="158.0" stroke="#e5ebf0"/>
+<text x="42" y="161.0" text-anchor="end" font-size="10" fill="#526171">0.32</text>
+<line x1="50" y1="112.0" x2="500" y2="112.0" stroke="#e5ebf0"/>
+<text x="42" y="115.0" text-anchor="end" font-size="10" fill="#526171">0.55</text>
+<line x1="50" y1="66.0" x2="500" y2="66.0" stroke="#e5ebf0"/>
+<text x="42" y="69.0" text-anchor="end" font-size="10" fill="#526171">0.79</text>
+<line x1="50" y1="20.0" x2="500" y2="20.0" stroke="#e5ebf0"/>
+<text x="42" y="23.0" text-anchor="end" font-size="10" fill="#526171">1.02</text>
+<polyline fill="none" stroke="#0f6d7a" stroke-width="2.5" points="50.0,24.0 59.0,88.4 68.0,129.7 77.0,156.1 86.0,173.0 95.0,183.8 104.0,190.8 113.0,195.2 122.0,198.0 131.0,199.8 140.0,201.0 149.0,201.7 158.0,202.2 167.0,202.5 176.0,202.7 185.0,202.8 194.0,202.9 203.0,203.0 212.0,203.0 221.0,203.0 230.0,203.0 239.0,203.1 248.0,203.1 257.0,203.1 266.0,203.1 275.0,203.1 284.0,203.1 293.0,203.1 302.0,203.1 311.0,203.1 320.0,203.1 329.0,203.1 338.0,203.1 347.0,203.1 356.0,203.1 365.0,203.1 374.0,203.1 383.0,203.1 392.0,203.1 401.0,203.1 410.0,203.1 419.0,203.1 428.0,203.1 437.0,203.1 446.0,203.1 455.0,203.1 464.0,203.1 473.0,203.1 482.0,203.1 491.0,203.1 500.0,203.1"/>
+<text x="275.0" y="234" text-anchor="middle" font-size="11" fill="#526171">Gradient Descent Step (0..50)</text>
+</svg></div>
+      <p class="sub" style="margin-top:8px;">学习率 &eta;=0.10，50 步批量梯度下降严格单调收敛至解析最优解（1D R² = 0.3535）。</p>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2>3. 测试集典型日期预测明细（1D 直线 vs 二次温度岭回归）</h2>
+    <table>
+      <thead><tr><th>日期</th><th class="num">日均气温</th><th class="num">真实骑行量</th><th class="num">1D 预测</th><th class="num">Poly2 岭回归预测</th><th>备注</th></tr></thead>
+      <tbody><tr><td>2011-02-14</td><td class='num'>17.0°C</td><td class='num'><strong>1913</strong></td><td class='num'>3964</td><td class='num'>2716</td><td>常规运营日</td></tr>
+<tr><td>2011-06-29</td><td class='num'>29.9°C</td><td class='num'><strong>5225</strong></td><td class='num'>6068</td><td class='num'>4604</td><td>常规运营日</td></tr>
+<tr><td>2011-07-19</td><td class='num'>31.8°C</td><td class='num'><strong>4541</strong></td><td class='num'>6392</td><td class='num'>4848</td><td>常规运营日</td></tr>
+<tr><td>2011-09-08</td><td class='num'>26.0°C</td><td class='num'><strong>1842</strong></td><td class='num'>5434</td><td class='num'>3402</td><td>Tropical Storm Lee (热带风暴李持续暴雨)</td></tr>
+<tr><td>2011-11-13</td><td class='num'>18.1°C</td><td class='num'><strong>3717</strong></td><td class='num'>4136</td><td class='num'>3804</td><td>常规运营日</td></tr>
+<tr><td>2012-04-05</td><td class='num'>17.8°C</td><td class='num'><strong>6457</strong></td><td class='num'>4099</td><td class='num'>6131</td><td>常规运营日</td></tr>
+<tr><td>2012-09-09</td><td class='num'>25.0°C</td><td class='num'><strong>8227</strong></td><td class='num'>5273</td><td class='num'>6981</td><td>常规运营日</td></tr>
+<tr><td>2012-12-24</td><td class='num'>9.5°C</td><td class='num'><strong>920</strong></td><td class='num'>2729</td><td class='num'>3477</td><td>常规运营日</td></tr></tbody>
+    </table>
+  </section>
+
+  <div class="grid-2">
+    <section class="card">
+      <h2>4. K-Means++ 肘部法则与轮廓系数曲线（K=2..6）</h2>
+      <div class="svg-wrap"><svg viewBox="0 0 520 240" xmlns="http://www.w3.org/2000/svg">
+<rect x="0" y="0" width="520" height="240" fill="#ffffff" rx="8"/>
+<line x1="54.0" y1="24" x2="54.0" y2="204" stroke="#eef2f6"/>
+<text x="54.0" y="220" text-anchor="middle" font-size="10.5" fill="#16202a">K=2</text>
+<line x1="157.5" y1="24" x2="157.5" y2="204" stroke="#eef2f6"/>
+<text x="157.5" y="220" text-anchor="middle" font-size="10.5" fill="#16202a">K=3</text>
+<line x1="261.0" y1="24" x2="261.0" y2="204" stroke="#eef2f6"/>
+<text x="261.0" y="220" text-anchor="middle" font-size="10.5" fill="#16202a">K=4</text>
+<line x1="364.5" y1="24" x2="364.5" y2="204" stroke="#eef2f6"/>
+<text x="364.5" y="220" text-anchor="middle" font-size="10.5" fill="#16202a">K=5</text>
+<line x1="468.0" y1="24" x2="468.0" y2="204" stroke="#eef2f6"/>
+<text x="468.0" y="220" text-anchor="middle" font-size="10.5" fill="#16202a">K=6</text>
+<polyline fill="none" stroke="#2563eb" stroke-width="2.4" points="54.0,34.7 157.5,124.2 261.0,167.5 364.5,188.6 468.0,199.1"/>
+<polyline fill="none" stroke="#0f6d7a" stroke-width="2.4" stroke-dasharray="5 3" points="54.0,132.4 157.5,122.0 261.0,119.9 364.5,116.3 468.0,126.9"/>
+<circle cx="54.0" cy="34.7" r="3.5" fill="#2563eb"/>
+<circle cx="54.0" cy="132.4" r="3.5" fill="#0f6d7a"/>
+<text x="54.0" y="124.4" text-anchor="middle" font-size="9.5" fill="#0f6d7a">0.40</text>
+<circle cx="157.5" cy="124.2" r="3.5" fill="#2563eb"/>
+<circle cx="157.5" cy="122.0" r="3.5" fill="#0f6d7a"/>
+<text x="157.5" y="114.0" text-anchor="middle" font-size="9.5" fill="#0f6d7a">0.46</text>
+<circle cx="261.0" cy="167.5" r="3.5" fill="#2563eb"/>
+<circle cx="261.0" cy="119.9" r="3.5" fill="#0f6d7a"/>
+<text x="261.0" y="111.9" text-anchor="middle" font-size="9.5" fill="#0f6d7a">0.47</text>
+<circle cx="364.5" cy="188.6" r="3.5" fill="#2563eb"/>
+<circle cx="364.5" cy="116.3" r="3.5" fill="#0f6d7a"/>
+<text x="364.5" y="108.3" text-anchor="middle" font-size="9.5" fill="#0f6d7a">0.49</text>
+<circle cx="468.0" cy="199.1" r="3.5" fill="#2563eb"/>
+<circle cx="468.0" cy="126.9" r="3.5" fill="#0f6d7a"/>
+<text x="468.0" y="118.9" text-anchor="middle" font-size="9.5" fill="#0f6d7a">0.43</text>
+<line x1="54" y1="12" x2="70" y2="12" stroke="#2563eb" stroke-width="2.5"/>
+<text x="74" y="16" font-size="11" fill="#16202a">Inertia (左轴)</text>
+<line x1="179" y1="12" x2="195" y2="12" stroke="#0f6d7a" stroke-width="2.5" stroke-dasharray="5 3"/>
+<text x="199" y="16" font-size="11" fill="#16202a">Silhouette 轮廓系数 (右轴 0~1)</text>
+</svg></div>
+    </section>
+    <section class="card">
+      <h2>5. K=3 无监督城市出行人群画像（casual × registered）</h2>
+      <table>
+        <thead><tr><th>簇</th><th>画像命名</th><th class="num">天数</th><th class="num">休闲均值</th><th class="num">会员均值</th><th class="num">均温</th><th class="num">工作日占比</th></tr></thead>
+        <tbody><tr><td>Cluster 0</td><td><strong>暖季工作日通勤潮</strong></td><td class='num'>305 天</td><td class='num'>847.5</td><td class='num'>4979.3</td><td class='num'>23.9°C</td><td class='num'><strong>94.1%</strong></td></tr>
+<tr><td>Cluster 1</td><td><strong>低温/阴雨低谷期</strong></td><td class='num'>311 天</td><td class='num'>373.6</td><td class='num'>2302.8</td><td class='num'>15.1°C</td><td class='num'><strong>67.5%</strong></td></tr>
+<tr><td>Cluster 2</td><td><strong>晴好周末/假日郊游潮</strong></td><td class='num'>115 天</td><td class='num'>2133.5</td><td class='num'>3807.0</td><td class='num'>24.9°C</td><td class='num'><strong>2.6%</strong></td></tr></tbody>
+      </table>
+      <div class="callout">无需输入“是否工作日”标签，K-Means++ 仅依据休闲与会员骑行分布即自然分离出高工作日占比的通勤潮与极低工作日占比的周末郊游潮。</div>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2>6. DBSCAN 无监督极端天气异常捕手（2D &amp; 3D）</h2>
+    <p class="sub" style="margin-bottom:10px;">2D 模式在标准化 <code>(temp_c, cnt)</code> 上设置 <code>eps=0.34, min_points=6</code>，检出 1 个主簇与 <strong>4 个离群噪声日</strong>，全部对应华盛顿特区真实历史飓风/热带风暴灾害；3D 模式（含湿度 <code>eps=0.65, min_points=8</code>）检出 14 个离群日（桑迪=True，艾琳=True）。</p>
+    <table>
+      <thead><tr><th>日期</th><th class="num">日均气温</th><th class="num">相对湿度</th><th class="num">日骑行量</th><th class="num">天气等级</th><th>历史气象灾害记录</th></tr></thead>
+      <tbody><tr><td><strong>2012-10-29</strong></td><td class='num'>18.04°C</td><td class='num'>88.0%</td><td class='num'><span class='badge badge-warn'>22 次</span></td><td class='num'>等级 3</td><td>Hurricane Sandy (桑迪飓风正面袭击，全日仅 22 次骑行)</td></tr>
+<tr><td><strong>2011-08-27</strong></td><td class='num'>27.88°C</td><td class='num'>85.0%</td><td class='num'><span class='badge badge-warn'>1115 次</span></td><td class='num'>等级 2</td><td>Hurricane Irene (艾琳飓风过境华盛顿特区)</td></tr>
+<tr><td><strong>2011-09-08</strong></td><td class='num'>25.99°C</td><td class='num'>94.0%</td><td class='num'><span class='badge badge-warn'>1842 次</span></td><td class='num'>等级 3</td><td>Tropical Storm Lee (热带风暴李持续暴雨)</td></tr>
+<tr><td><strong>2011-09-07</strong></td><td class='num'>24.57°C</td><td class='num'>91.7%</td><td class='num'><span class='badge badge-warn'>1996 次</span></td><td class='num'>等级 3</td><td>Tropical Storm Lee (热带风暴李引发强降雨与山洪预警)</td></tr></tbody>
+    </table>
+  </section>
+
+  <section class="card">
+    <h2>7. 课程基准对照：中文影评多项式朴素贝叶斯 &amp; 词袋决策树</h2>
+    <div class="grid-2">
+      <div class="kpi">
+        <div class="label">多项式朴素贝叶斯（拉普拉斯平滑 &alpha; = 1.0）</div>
+        <div class="val">100.00%</div>
+        <div class="note">测试集 6 条影评准确率 · 支持单样本词项对数似然贡献拆解</div>
+      </div>
+      <div class="kpi">
+        <div class="label">词袋分类决策树（max_depth = 3）</div>
+        <div class="val">100.00%</div>
+        <div class="note">基于词项存在性的基尼不纯度分裂 · 完整 IF-THEN 路径可解释</div>
+      </div>
+    </div>
+  </section>
+
+  <footer>Generated automatically by python-lab/run_all.py · Pure Python Standard Library · Zero External Dependencies</footer>
+</div>
+</body>
+</html>

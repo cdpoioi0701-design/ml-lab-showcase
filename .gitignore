@@ -1,0 +1,19 @@
+# Python caches and bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+
+# Visual QA runtime artifacts (keep screenshots/*.png tracked)
+docs/screenshots/qa_report.json
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+*.tmp
+.vscode/
+.idea/

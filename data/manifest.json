@@ -1,0 +1,319 @@
+{
+  "schema_version": "1.0.0",
+  "seed": 42,
+  "generator": "data/build_datasets.py",
+  "datasets": {
+    "bike_sharing_daily": {
+      "id": "bike_sharing_daily",
+      "title": "城市共享单车每日调度数据集 (UCI Capital Bikeshare 2011–2012)",
+      "source_url": "https://archive.ics.uci.edu/dataset/275/bike+sharing+dataset",
+      "license": "CC BY 4.0 (UCI Machine Learning Repository)",
+      "citation": "Fanaee-T, H., & Gama, J. (2013). Event labeling combining ensemble detectors and background knowledge. Progress in Artificial Intelligence, 2(2-3), 113-127.",
+      "n_samples": 731,
+      "seed": 42,
+      "split_ratio": "70/15/15 stratified on high_demand",
+      "split_counts": {
+        "train": 511,
+        "test": 112,
+        "val": 108
+      },
+      "class_counts": {
+        "train": {
+          "0": 251,
+          "1": 260
+        },
+        "val": {
+          "0": 53,
+          "1": 55
+        },
+        "test": {
+          "0": 55,
+          "1": 57
+        }
+      },
+      "classification_target": "high_demand",
+      "classification_rule": "cnt >= 4500 (高峰调度预警日=1, 常态运维日=0)",
+      "regression_target": "cnt",
+      "feature_names": [
+        "yr",
+        "temp_c",
+        "hum_pct",
+        "wind_kmh",
+        "weathersit",
+        "workingday",
+        "holiday",
+        "month_sin",
+        "month_cos"
+      ],
+      "feature_labels_zh": {
+        "yr": "运营年份 (0=2011, 1=2012)",
+        "temp_c": "日均气温 (°C)",
+        "hum_pct": "相对湿度 (%)",
+        "wind_kmh": "风速 (km/h)",
+        "weathersit": "天气等级 (1晴/2阴雾/3雨雪)",
+        "workingday": "是否工作日 (0/1)",
+        "holiday": "是否法定节假日 (0/1)",
+        "month_sin": "月份周期正弦 (sin)",
+        "month_cos": "月份周期余弦 (cos)"
+      },
+      "leakage_excluded": [
+        "casual",
+        "registered",
+        "cnt",
+        "historical_event",
+        "id",
+        "date"
+      ],
+      "collinearity_ablation_feature": "atemp_c",
+      "train_scaler": {
+        "yr": {
+          "mean": 0.495108,
+          "std": 0.499976
+        },
+        "temp_c": {
+          "mean": 20.295519,
+          "std": 7.521275
+        },
+        "hum_pct": {
+          "mean": 63.194305,
+          "std": 14.394146
+        },
+        "wind_kmh": {
+          "mean": 12.687378,
+          "std": 5.191274
+        },
+        "weathersit": {
+          "mean": 1.409002,
+          "std": 0.555208
+        },
+        "workingday": {
+          "mean": 0.696673,
+          "std": 0.459695
+        },
+        "holiday": {
+          "mean": 0.033268,
+          "std": 0.179336
+        },
+        "month_sin": {
+          "mean": -0.024826,
+          "std": 0.707353
+        },
+        "month_cos": {
+          "mean": 0.00463,
+          "std": 0.706389
+        }
+      },
+      "presets_2d": [
+        {
+          "id": "mnth_temp",
+          "x": "mnth",
+          "y": "temp_c",
+          "task": "classification",
+          "label": "月份 × 气温 (°C) → 高峰调度分类"
+        },
+        {
+          "id": "temp_hum",
+          "x": "temp_c",
+          "y": "hum_pct",
+          "task": "classification",
+          "label": "气温 (°C) × 湿度 (%) → 舒适骑行带分类"
+        },
+        {
+          "id": "temp_cnt",
+          "x": "temp_c",
+          "y": "cnt",
+          "task": "regression_dbscan",
+          "label": "气温 (°C) × 骑行量 → 回归与极端天气 DBSCAN 检测"
+        },
+        {
+          "id": "casual_registered",
+          "x": "casual",
+          "y": "registered",
+          "task": "clustering",
+          "label": "休闲骑行 × 通勤会员 → K-Means 出行人群画像"
+        }
+      ]
+    },
+    "wine_quality_red": {
+      "id": "wine_quality_red",
+      "title": "葡萄牙红酒理化品质分级数据集 (UCI Wine Quality Red)",
+      "source_url": "https://archive.ics.uci.edu/dataset/186/wine+quality",
+      "license": "CC BY 4.0 (UCI Machine Learning Repository)",
+      "citation": "Cortez, P., Cerdeira, A., Almeida, F., Matos, T., & Reis, J. (2009). Modeling wine preferences by data mining from physicochemical properties. Decision Support Systems, 47(4), 547-553.",
+      "n_samples": 1599,
+      "fast_2d_samples": 360,
+      "seed": 42,
+      "split_ratio": "70/15/15 stratified on premium_wine",
+      "split_counts": {
+        "val": 239,
+        "train": 1118,
+        "test": 242
+      },
+      "class_counts": {
+        "train": {
+          "0": 520,
+          "1": 598
+        },
+        "val": {
+          "0": 111,
+          "1": 128
+        },
+        "test": {
+          "0": 113,
+          "1": 129
+        }
+      },
+      "classification_target": "premium_wine",
+      "classification_rule": "quality >= 6 (优质红酒=1, 普通餐酒=0)",
+      "regression_target": "quality",
+      "feature_names": [
+        "fixed_acidity",
+        "volatile_acidity",
+        "citric_acid",
+        "residual_sugar",
+        "chlorides",
+        "free_sulfur_dioxide",
+        "total_sulfur_dioxide",
+        "density",
+        "ph",
+        "sulphates",
+        "alcohol"
+      ],
+      "feature_labels_zh": {
+        "fixed_acidity": "固定酸度 (g/dm³)",
+        "volatile_acidity": "挥发性酸度 (g/dm³)",
+        "citric_acid": "柠檬酸 (g/dm³)",
+        "residual_sugar": "残糖 (g/dm³)",
+        "chlorides": "氯化物 (g/dm³)",
+        "free_sulfur_dioxide": "游离二氧化硫 (mg/dm³)",
+        "total_sulfur_dioxide": "总二氧化硫 (mg/dm³)",
+        "density": "密度 (g/cm³)",
+        "ph": "pH 值",
+        "sulphates": "硫酸盐 (g/dm³)",
+        "alcohol": "酒精度 (% vol)"
+      },
+      "train_scaler": {
+        "fixed_acidity": {
+          "mean": 8.297496,
+          "std": 1.732648
+        },
+        "volatile_acidity": {
+          "mean": 0.526163,
+          "std": 0.176264
+        },
+        "citric_acid": {
+          "mean": 0.269106,
+          "std": 0.194655
+        },
+        "residual_sugar": {
+          "mean": 2.490295,
+          "std": 1.277936
+        },
+        "chlorides": {
+          "mean": 0.087401,
+          "std": 0.048577
+        },
+        "free_sulfur_dioxide": {
+          "mean": 15.956619,
+          "std": 10.564761
+        },
+        "total_sulfur_dioxide": {
+          "mean": 46.731216,
+          "std": 32.519493
+        },
+        "density": {
+          "mean": 0.996746,
+          "std": 0.001895
+        },
+        "ph": {
+          "mean": 3.312639,
+          "std": 0.155709
+        },
+        "sulphates": {
+          "mean": 0.658247,
+          "std": 0.17359
+        },
+        "alcohol": {
+          "mean": 10.409273,
+          "std": 1.052163
+        }
+      },
+      "presets_2d": [
+        {
+          "id": "alcohol_va",
+          "x": "alcohol",
+          "y": "volatile_acidity",
+          "task": "classification",
+          "label": "酒精度 × 挥发性酸度 → 品质分级边界"
+        },
+        {
+          "id": "alcohol_sulphates",
+          "x": "alcohol",
+          "y": "sulphates",
+          "task": "classification",
+          "label": "酒精度 × 硫酸盐 → 非线性核边界"
+        }
+      ]
+    },
+    "ch5_teaching": {
+      "id": "ch5_teaching",
+      "title": "课程 ch5-ml 经典教学对照组数据集",
+      "source_url": "https://relumeow.top/AIIntroduceCourse/ch5-ml/data.json",
+      "license": "Course educational reference (Apache-2.0 in machine-learning-lab.zip)",
+      "note": "完整保留课程网站 5 份教学子集（同心环/门店/合成房价/数字字形/中文影评），用于与真实数据集做几何对照与文本朴素贝叶斯对照；感知机不作为主实验算法。",
+      "subsets": {
+        "stores": 40,
+        "houses": 30,
+        "digits": 40,
+        "rings": 40,
+        "reviews": 24
+      }
+    }
+  },
+  "files": {
+    "raw/uci_bike_day.csv": {
+      "bytes": 57569,
+      "sha256": "a6bcf826782d3c0fbfdcbeead17cd0884185a0dafe8ff10cd48a874ee7ba18be"
+    },
+    "raw/uci_bike_readme.txt": {
+      "bytes": 5607,
+      "sha256": "b92c8628622948bf0828c43a1b315d1517c3d7fd63654730d0dea379b8e88175"
+    },
+    "raw/uci_wine_red.csv": {
+      "bytes": 84199,
+      "sha256": "4a402cf041b025d4566d954c3b9ba8635a3a8a01e039005d97d6a710278cf05e"
+    },
+    "raw/uci_wine_names.txt": {
+      "bytes": 3305,
+      "sha256": "15d215e73b39105952380fd487e4ce1bf5a6b83a425abb285c2ec55193d3ca92"
+    },
+    "raw/ch5_course_data.json": {
+      "bytes": 10185,
+      "sha256": "dffe916b82ccea78f6a7233610bced009410e2bd965a04023342de7a903a2f2f"
+    },
+    "bike_sharing_daily.csv": {
+      "bytes": 63704,
+      "sha256": "5441b86b3a6374ecf948867810641a9d0eb9b46f2e894adf5b0cedce3e491223"
+    },
+    "bike_sharing_daily.json": {
+      "bytes": 225980,
+      "sha256": "ae4d39f3ebba075d05276d6c76f263e015e594754b360314cddec62e232f37bf"
+    },
+    "wine_quality_red.csv": {
+      "bytes": 121776,
+      "sha256": "6d7e7c44d5f36f7d155e8d3e32ed902e1b85e625d1a483a7d73f262c9248ea03"
+    },
+    "wine_quality_red.json": {
+      "bytes": 466048,
+      "sha256": "069a303fe753ecf0cb2d761cf3ce52dfa51128edaa56d4ecf0db200eee72906c"
+    },
+    "ch5_teaching.json": {
+      "bytes": 10732,
+      "sha256": "f450d0ec93d529c06df31762f49979efe90455f8fa86db7eb876fec794997d91"
+    },
+    "datasets_bundle.js": {
+      "bytes": 702931,
+      "sha256": "504996d5d4b34c185ddb7f9709214b93ab44921508f5b5a46157478463cc9043"
+    }
+  }
+}
